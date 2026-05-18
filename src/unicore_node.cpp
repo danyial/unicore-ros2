@@ -1422,12 +1422,18 @@ private:
       case 1:
         status.status = sensor_msgs::msg::NavSatStatus::STATUS_FIX;
         break;
-      case 2:
-      case 9:
+      // STATUS_SBAS_FIX — augmented but not RTK Fixed. RTK Float belongs
+      // here, not in STATUS_GBAS_FIX: Float accuracy is typically 0.2–2 m,
+      // and downstream code that floors covariance or trusts cm-level
+      // precision on GBAS_FIX would otherwise reject or mis-trust Float.
+      case 2:  // PSRDIFF / DGPS
+      case 5:  // RTK Float (NARROW_FLOAT / L1_FLOAT / IONOFREE_FLOAT)
+      case 9:  // WAAS / SBAS
         status.status = sensor_msgs::msg::NavSatStatus::STATUS_SBAS_FIX;
         break;
-      case 4:
-      case 5:
+      // STATUS_GBAS_FIX — ground-based augmentation with cm-level certainty.
+      // Reserved for RTK Fixed only.
+      case 4:  // RTK Fixed (NARROW_INT / WIDE_INT / L1_INT / INS_RTKFIXED)
         status.status = sensor_msgs::msg::NavSatStatus::STATUS_GBAS_FIX;
         break;
       default:
