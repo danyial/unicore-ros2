@@ -1873,9 +1873,9 @@ private:
                               : "n/a"));
     s.values.push_back(kv("constellations_used",
                           constellation_summary.empty() ? "n/a" : constellation_summary));
-    s.values.push_back(kv("cn0_mean_db_hz", mean_cn0_or_na(cn0_all)));
-    s.values.push_back(kv("cn0_max_db_hz", max_cn0_or_na(cn0_all)));
-    s.values.push_back(kv("binary_cn0_mean_db_hz",
+    s.values.push_back(kv("mean_cno_db_hz", mean_cn0_or_na(cn0_all)));
+    s.values.push_back(kv("max_cno_db_hz", max_cn0_or_na(cn0_all)));
+    s.values.push_back(kv("binary_mean_cno_db_hz",
                           binary_cn0_mean.has_value() ? to_string_or_nan(*binary_cn0_mean) : "n/a"));
 
     if (binary_compare_ascii_)
@@ -1888,7 +1888,7 @@ private:
                             binary_used_total.has_value()
                                 ? std::to_string(*binary_used_total - ascii_used_total)
                                 : "n/a"));
-      s.values.push_back(kv("binary_ascii_cn0_mean_delta_db_hz",
+      s.values.push_back(kv("binary_ascii_mean_cno_delta_db_hz",
                             (binary_cn0_mean.has_value() && ascii_cn0_mean.has_value())
                                 ? to_string_or_nan(*binary_cn0_mean - *ascii_cn0_mean)
                                 : "n/a"));
@@ -1898,7 +1898,7 @@ private:
     {
       s.values.push_back(kv("visible_" + name, std::to_string(visible_by_constellation[name])));
       s.values.push_back(kv("used_" + name, std::to_string(used_by_constellation[name])));
-      s.values.push_back(kv("cn0_mean_" + name + "_db_hz", mean_cn0_or_na(cn0_by_constellation[name])));
+      s.values.push_back(kv("mean_cno_" + name + "_db_hz", mean_cn0_or_na(cn0_by_constellation[name])));
     }
 
     for (const auto& band : kTrackedBands)
@@ -2203,7 +2203,7 @@ private:
 
     s.values.push_back(kv("msgs_per_sec", to_string_or_nan(rate)));
     s.values.push_back(
-        kv("age_of_last_injected_corr_s",
+        kv("age_of_last_corr_s",
            std::isfinite(injection_age) ? to_string_or_nan(injection_age) : "inf"));
     s.values.push_back(
         kv("age_of_last_rtcmstatus_s",
@@ -2765,8 +2765,8 @@ private:
                           describe_ordered_counts(count_by_constellation, kConstellationOrder)));
     s.values.push_back(
         kv("raw_observations_by_signal", describe_ordered_counts(count_by_signal, kSignalOrder)));
-    s.values.push_back(kv("raw_cn0_mean_db_hz", mean_cn0_or_na(cn0_all)));
-    s.values.push_back(kv("raw_cn0_max_db_hz", max_cn0_or_na(cn0_all)));
+    s.values.push_back(kv("raw_mean_cno_db_hz", mean_cn0_or_na(cn0_all)));
+    s.values.push_back(kv("raw_max_cno_db_hz", max_cn0_or_na(cn0_all)));
 
     if (raw.has_value() && raw_observation_max_debug_entries_ > 0)
     {
