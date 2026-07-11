@@ -22,6 +22,7 @@
 #include <rclcpp/rclcpp.hpp>
 #include <sensor_msgs/msg/nav_sat_fix.hpp>
 #include <sensor_msgs/msg/nav_sat_status.hpp>
+#include <std_msgs/msg/u_int8.hpp>
 
 #include "unicore_gnss/diagnostic_state.hpp"
 #include "unicore_gnss/unicore_binary_nav.hpp"
@@ -568,6 +569,10 @@ public:
     reconnect_interval_sec_ = declare_parameter<double>("reconnect_interval_sec", 1.0);
     read_poll_hz_ = declare_parameter<double>("read_poll_hz", 200.0);
     fix_topic_ = declare_parameter<std::string>("fix_topic", "/gps/fix");
+    // NavSatStatus collapses RTK Fixed (quality 4) and Float (quality 5) into
+    // the same STATUS_GBAS_FIX, so downstream fixed-only gating needs the raw
+    // GGA quality on a dedicated, time-aligned topic.
+    fix_quality_topic_ = declare_parameter<std::string>("fix_quality_topic", "/gps/fix_quality");
     heading_topic_ = declare_parameter<std::string>("heading_topic", "/gps/azimuth");
     diagnostics_topic_ = declare_parameter<std::string>("diagnostics_topic", "/gps/diagnostics");
     rtcm_topic_ = declare_parameter<std::string>("rtcm_topic", "/ntrip_client/rtcm");
@@ -609,6 +614,7 @@ public:
 
     auto fix_qos = rclcpp::QoS(rclcpp::KeepLast(10)).reliable();
     fix_pub_ = create_publisher<sensor_msgs::msg::NavSatFix>(fix_topic_, fix_qos);
+    fix_quality_pub_ = create_publisher<std_msgs::msg::UInt8>(fix_quality_topic_, fix_qos);
     heading_pub_ = create_publisher<compass_msgs::msg::Azimuth>(heading_topic_, rclcpp::QoS(10));
     diagnostics_pub_ = create_publisher<diagnostic_msgs::msg::DiagnosticArray>(diagnostics_topic_,
                                                                                rclcpp::QoS(10));
@@ -1472,6 +1478,23 @@ private:
     }
 
     fix_pub_->publish(msg);
+
+    // Raw GGA quality on the same tick as the fix (4 = RTK Fixed, 5 = Float).
+    std_msgs::msg::UInt8 quality_msg;
+    quality_msg.data = static_cast<uint8_t>(std::clamp(resolved_fix_quality(*fix), 0, 255));
+    fix_quality_pub_->publish(quality_msg);
+  }
+
+  /// Same quality-resolution rule as build_nav_status: prefer the active
+  /// fix's own quality, fall back to a fresh GGA quality when it is 0.
+  int resolved_fix_quality(const FixData& fix) const
+  {
+    int quality = fix.fix_quality;
+    if (quality <= 0 && latest_gga_fix_.has_value() && is_fresh(latest_gga_fix_->received_at))
+    {
+      quality = latest_gga_fix_->data.fix_quality;
+    }
+    return quality;
   }
 
   void publish_active_heading()
@@ -2982,6 +3005,7 @@ private:
   bool use_binary_hw_diag_{false};
   bool use_binary_jamming_diag_{false};
   std::string fix_topic_;
+  std::string fix_quality_topic_;
   std::string heading_topic_;
   std::string diagnostics_topic_;
   std::string rtcm_topic_;
@@ -3040,6 +3064,7 @@ private:
   std::size_t binary_unknown_frames_snapshot_{0U};
 
   rclcpp::Publisher<sensor_msgs::msg::NavSatFix>::SharedPtr fix_pub_;
+  rclcpp::Publisher<std_msgs::msg::UInt8>::SharedPtr fix_quality_pub_;
   rclcpp::Publisher<compass_msgs::msg::Azimuth>::SharedPtr heading_pub_;
   rclcpp::Publisher<diagnostic_msgs::msg::DiagnosticArray>::SharedPtr diagnostics_pub_;
   rclcpp::Subscription<rtcm_msgs::msg::Message>::SharedPtr rtcm_sub_;

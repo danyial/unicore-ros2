@@ -12,6 +12,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(std_msgs REQUIRED)
 find_package(compass_msgs REQUIRED)
 find_package(diagnostic_msgs REQUIRED)
 find_package(rtcm_msgs REQUIRED)
@@ -46,6 +47,7 @@ foreach(node_target IN LISTS UNICORE_NODE_TARGETS)
   ament_target_dependencies(${node_target}
     rclcpp
     sensor_msgs
+    std_msgs
     compass_msgs
     diagnostic_msgs
     rtcm_msgs
